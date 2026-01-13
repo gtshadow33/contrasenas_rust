@@ -1,4 +1,5 @@
 use eframe::egui;
+use eframe::App;
 use crate::files::file_manager::*;
 use crate::secure::encrypt::*;
 
@@ -26,7 +27,7 @@ impl Default for PasswordApp {
     }
 }
 
-impl eframe::App for PasswordApp {
+impl App for PasswordApp {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.heading("Gestor de Contraseñas");
