@@ -33,59 +33,83 @@ impl App for PasswordApp {
             ui.heading("Gestor de Contraseñas");
 
             if !self.logged_in {
+                // LOGIN
                 ui.label("Introduce la contraseña maestra:");
-                ui.add(egui::TextEdit::singleline(&mut self.master_input).password(true));
+                ui.add_sized([200.0, 20.0], egui::TextEdit::singleline(&mut self.master_input).password(true));
 
-                if ui.button("Entrar").clicked() {
-                    if crate::files::file_manager::verify_or_create_master(&self.master_input) {
+                if ui.add_sized([80.0, 20.0], egui::Button::new("Entrar")).clicked() {
+                    if verify_or_create_master(&self.master_input) {
                         self.logged_in = true;
                         self.message = "Acceso correcto".to_string();
-                        self.master_password = self.master_input.clone(); //  guardamos la contraseña maestra
+                        self.master_password = self.master_input.clone();
                     } else {
                         self.message = "Contraseña incorrecta".to_string();
                     }
-                    self.master_input.clear(); // limpiamos solo el input de login
+                    self.master_input.clear();
                 }
+
                 ui.label(&self.message);
             } else {
-                ui.horizontal(|ui| {
-                    ui.label("Servicio:");
-                    ui.text_edit_singleline(&mut self.service);
-                    ui.label("Usuario:");
-                    ui.text_edit_singleline(&mut self.username);
-                    ui.label("Contraseña:");
-                    ui.add(egui::TextEdit::singleline(&mut self.password).password(true));
-                    if ui.button("Agregar").clicked() {
-                        let encrypted = encrypt_data(&self.master_password, &self.password); //  usar master_password
-                        save_password(&PasswordEntry{
+                // AGREGAR CONTRASEÑA
+                ui.group(|ui| {
+                    ui.label("Agregar nueva contraseña:");
+
+                    ui.horizontal(|ui| {
+                        ui.label("Servicio:");
+                        ui.add_sized([200.0, 20.0], egui::TextEdit::singleline(&mut self.service));
+                    });
+
+                    ui.horizontal(|ui| {
+                        ui.label("Usuario:");
+                        ui.add_sized([200.0, 20.0], egui::TextEdit::singleline(&mut self.username));
+                    });
+
+                    ui.horizontal(|ui| {
+                        ui.label("Contraseña:");
+                        ui.add_sized([200.0, 20.0], egui::TextEdit::singleline(&mut self.password).password(true));
+                    });
+
+                    if ui.add_sized([80.0, 20.0], egui::Button::new("Agregar")).clicked() {
+                        let encrypted = encrypt_data(&self.master_password, &self.password);
+                        save_password(&PasswordEntry {
                             service: self.service.clone(),
                             username: self.username.clone(),
-                            password: encrypted
+                            password: encrypted,
                         });
                         self.message = format!("{} guardado", self.service);
                         self.service.clear();
                         self.username.clear();
                         self.password.clear();
                     }
+
+                    ui.label(&self.message);
                 });
 
-                ui.label(&self.message);
-
                 ui.separator();
-                ui.label("Contraseñas guardadas:");
-                for entry in load_passwords() {
-                    if ui.button(&entry.service).clicked() {
-                        if let Some(pass) = decrypt_data(&self.master_password, &entry.password) { //  usar master_password
-                            self.message = format!("{}:{} -> {}", entry.service, entry.username, pass);
-                        } else {
-                            self.message = "Error al descifrar".to_string();
-                        }
+
+                // CONTRASEÑAS GUARDADAS
+                ui.group(|ui| {
+                    ui.label("Contraseñas guardadas:");
+
+                    for entry in load_passwords() {
+                        ui.horizontal(|ui| {
+                            if ui.add_sized([150.0, 20.0], egui::Button::new(&entry.service)).clicked() {
+                                if let Some(pass) = decrypt_data(&self.master_password, &entry.password) {
+                                    self.message = format!("{}:{} -> {}", entry.service, entry.username, pass);
+                                } else {
+                                    self.message = "Error al descifrar".to_string();
+                                }
+                            }
+
+                            if ui.add_sized([100.0, 20.0], egui::Button::new("Eliminar")).clicked() {
+                                delete_password(&entry.service);
+                                self.message = format!("{} eliminado", entry.service);
+                            }
+                        });
                     }
-                    if ui.button(format!("Eliminar {}", entry.service)).clicked() {
-                        delete_password(&entry.service);
-                        self.message = format!("{} eliminado", entry.service);
-                    }
-                }
+
+                    ui.label(&self.message);
+                });
             }
         });
     }
