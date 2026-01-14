@@ -27,6 +27,16 @@ pub fn verify_or_create_master(input: &str) -> bool {
     hash_password(input) == saved_hash
 }
 
+pub fn change_master_password(old: &str, new: &str) -> bool {
+    if verify_or_create_master(old) {
+        let new_hash = hash_password(new);
+        fs::write(MASTER_FILE, new_hash).unwrap();
+        true
+    } else {
+        false
+    }
+}
+
 // Guardar una contraseña
 pub fn save_password(entry: &PasswordEntry) {
     let mut data = load_passwords();
